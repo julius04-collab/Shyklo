@@ -11,7 +11,10 @@ export function Welcome() {
     <small>For people 18 and older.</small></div></main>
 }
 
-const enter = () => { swap('home') }
+// Someone who opened a shared post link sees that post after logging in.
+let wanted = ''
+export const remember = (route: string) => { if (route.startsWith('post-')) wanted = route }
+const enter = (to = 'home') => { swap(wanted || to); wanted = '' }
 const Preview = () => <p className="tip">Accounts aren’t connected yet. Nothing you type here is checked or sent, and you can leave it blank.</p>
 
 export function Login() {
@@ -20,8 +23,21 @@ export function Login() {
     <h1 className="big">Welcome back</h1>
     <label>Email<input id="email" type="email" autoComplete="email" /></label>
     <label>Password<input id="password" type="password" autoComplete="current-password" /></label>
-    <button className="btn">Log in</button><Preview />
+    <button className="btn">Log in</button><button type="button" className="btn text" onClick={() => go('forgot')}>Forgot password?</button><Preview />
   </form></main>
+}
+
+export function Forgot() {
+  const [done, setDone] = useState(false)
+  return <main className="page"><Header title="" backTo="login" /><form className="scroll pad form" noValidate onSubmit={e => { e.preventDefault(); setDone(true) }}>
+    {done ? <><h1 className="big">Check your email</h1><p className="mu">If that address has an account, a link to set a new password will be waiting there.</p><button type="button" className="btn" onClick={() => swap('login')}>Back to log in</button><p className="tip">Preview only. No email was sent.</p></>
+      : <><h1 className="big">Reset your password</h1><p className="mu">Enter your email and we’ll send you a link.</p><label>Email<input id="email" type="email" autoComplete="email" /></label><button className="btn">Send link</button></>}</form></main>
+}
+
+export function Allow() {
+  const [busy, setBusy] = useState(false)
+  const ask = () => { if (!navigator.geolocation) return swap('nearby'); setBusy(true); navigator.geolocation.getCurrentPosition(() => swap('nearby'), () => swap('nearby'), { timeout: 10_000 }) }
+  return <div className="scroll pad form allow"><div className="rings" aria-hidden="true"><i /><i /><i /><b /></div><h1 className="big">Find people near you</h1><p className="mu">Shyklo needs your location to show who’s around. Others only ever see a rough distance, and only while you choose to be visible.</p><button className="btn" disabled={busy} onClick={ask}>{busy ? 'Waiting for your phone' : 'Allow location'}</button><button className="btn ghost" onClick={() => swap('home')}>Not now</button></div>
 }
 
 export function Join() {
@@ -37,7 +53,7 @@ export function Join() {
       if (age < 18) return setErr('Shyklo is only for people 18 and older.')
     }
     if (step < 4) return setStep(step + 1)
-    signUp({ name: name.trim(), born, want, interests, bio: bio.trim(), photoId }); enter()
+    signUp({ name: name.trim(), born, want, interests, bio: bio.trim(), photoId }); enter('allow')
   }
   const pick = (f: File) => { setErr(''); shrinkPhoto(f).then(saveMedia).then(setPhotoId, e => setErr(e.message)) }
   return <main className="page">

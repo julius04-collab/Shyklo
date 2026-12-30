@@ -9,7 +9,8 @@ addEventListener('beforeinstallprompt', e => { e.preventDefault(); ready = e as 
 addEventListener('appinstalled', () => { ready = null; tell() })
 const ios = /iPhone|iPad|iPod/.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1)
 // Installing makes no sense when the app is shown inside another page.
-const installed = self !== top || matchMedia('(display-mode: standalone)').matches || (navigator as { standalone?: boolean }).standalone === true
+export const embedded = self !== top
+const installed = embedded || matchMedia('(display-mode: standalone)').matches || (navigator as { standalone?: boolean }).standalone === true
 
 export function useInstall() {
   const e = useSyncExternalStore(f => { subs.add(f); return () => subs.delete(f) }, () => ready), [guide, setGuide] = useState(false)

@@ -2,7 +2,7 @@ import { useState } from 'react'
 import { block, report } from './store'
 import { Choice, Sheet, nameOf } from './ui'
 
-const REASONS = ['Harassment or threats', 'Sexual messages I didn’t want', 'Scam or asking for money', 'Fake profile', 'Seems under 18', 'Something else']
+export const REASONS = ['Harassment or threats', 'Sexual messages I didn’t want', 'Scam or asking for money', 'Fake profile', 'Seems under 18', 'Something else']
 export function SafetyMenu({ id, onClose, onGone, children }: { id: string; onClose: () => void; onGone: () => void; children?: React.ReactNode }) {
   const [view, setView] = useState<'menu' | 'block' | 'report'>('menu'), [why, setWhy] = useState(''), n = nameOf(id)
   if (view === 'block') return <Sheet title={`Block ${n}?`} onClose={onClose}><p>You won’t see each other, and your chat will be deleted. {n} won’t be told.</p><button className="btn danger" onClick={() => { block(id); onGone() }}>Block {n}</button><button className="btn ghost" onClick={onClose}>Cancel</button></Sheet>

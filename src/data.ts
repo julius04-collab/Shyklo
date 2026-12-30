@@ -22,7 +22,7 @@ export const PEOPLE: Person[] = [
 export const personById = (id: string) => PEOPLE.find(x => x.id === id)
 
 export interface Reply { id: string; by: string; text: string; at: number }
-export interface Post { id: string; by: string; text: string; at: number; likes: number; replies: Reply[]; image?: string; mediaId?: string }
+export interface Post { id: string; by: string; text: string; at: number; likes: number; replies: Reply[]; image?: string; mediaId?: string; /** The post being reposted. */ quote?: string }
 const min = 60_000
 export const samplePosts = (now: number): Post[] => [
   { id: 's1', by: 'zainab', at: now - 12 * min, likes: 34, image: './people/coffee.jpg', text: 'Found a café with working sockets and nobody asking if I want company. Not telling you where. Fine, message me.', replies: [{ id: 'r1', by: 'kemi', text: 'The sockets are the real story here', at: now - 9 * min }] },

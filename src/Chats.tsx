@@ -1,20 +1,22 @@
 import { type FormEvent, useEffect, useRef, useState } from 'react'
 import { personById, questionFor } from './data'
 import { checkVideo, saveMedia, shrinkPhoto, useMedia } from './media'
+import { SharedPost, Viewer } from './Feed'
 import { type Message, ago, pauseChat, readChat, send, toggleFriend, useStore } from './store'
 import { SafetyMenu } from './Safety'
 import { Avatar, Header, Icon, Pick, go, swap } from './ui'
 
 const clock = (s = 0) => `${Math.floor(s / 60)}:${String(Math.floor(s % 60)).padStart(2, '0')}`
-const summary = (m?: Message) => !m ? 'Say hello' : (m.me ? 'You: ' : '') + (m.kind === 'voice' ? 'Voice note' : m.kind === 'photo' ? 'Photo' : m.kind === 'video' ? 'Video' : m.text)
+const summary = (m?: Message) => !m ? 'Say hello' : (m.me ? 'You: ' : '') + (m.kind === 'voice' ? 'Voice note' : m.kind === 'photo' ? 'Photo' : m.kind === 'video' ? 'Video' : m.postId ? 'Shared a post' : m.text)
 
 export function Chats() {
   const s = useStore(), rows = Object.entries(s.chats).map(([id, c]) => ({ id, c, last: c.messages.at(-1) })).sort((a, b) => (b.last?.at ?? Infinity) - (a.last?.at ?? Infinity))
-  const waiting = Object.keys(s.waves).filter(id => s.waves[id] === 'back' && !s.chats[id])
+  const waiting = Object.keys(s.waves).filter(id => s.waves[id] === 'back' && !s.chats[id]), incoming = Object.keys(s.waves).filter(id => s.waves[id] === 'in')
   return <><Header title="Chats" /><div className="scroll">
+    {incoming.map(id => <button className="row" key={id} onClick={() => go('person-' + id)}><Avatar id={id} /><span><b>{personById(id)?.name}</b><span>Waved at you</span></span><i className="dot" /></button>)}
     {waiting.map(id => <button className="row" key={id} onClick={() => go('ask-' + id)}><Avatar id={id} /><span><b>{personById(id)?.name}</b><span>Waved back. Answer one question to start.</span></span><i className="dot" /></button>)}
     {rows.map(({ id, c, last }) => <button className="row" key={id} onClick={() => go('chat-' + id)}><Avatar id={id} /><span><b>{personById(id)?.name}</b> {last && <small className="mu">{ago(last.at)}</small>}<span className={c.unread ? '' : 'mu'}>{summary(last)}</span></span>{c.unread && <i className="dot" />}</button>)}
-    {!rows.length && !waiting.length && <div className="empty"><h2>No chats yet</h2><p>When you wave and someone waves back, your chat shows up here.</p><button className="btn" onClick={() => go('nearby')}>See who’s nearby</button></div>}</div></>
+    {!rows.length && !waiting.length && !incoming.length && <div className="empty"><h2>No chats yet</h2><p>When you wave and someone waves back, your chat shows up here.</p><button className="btn" onClick={() => go('nearby')}>See who’s nearby</button></div>}</div></>
 }
 
 const BARS = [8, 14, 22, 11, 18, 24, 13, 8, 16, 20, 10, 14, 7, 12, 18, 9, 15, 21, 10, 13]
@@ -26,7 +28,8 @@ function Voice({ m }: { m: Message }) {
 }
 function Picture({ m }: { m: Message }) {
   const url = useMedia(m.mediaId)
-  return <div className="m me media">{m.kind === 'video' ? <video src={url} controls playsInline preload="metadata" /> : <img src={url} alt="Photo you sent" />}</div>
+  const [big, setBig] = useState(false)
+  return <div className="m me media">{m.kind === 'video' ? <video src={url} controls playsInline preload="metadata" /> : <button aria-label="Open photo" onClick={() => setBig(true)}><img src={url} alt="Photo you sent" /></button>}{big && url && <Viewer src={url} onClose={() => setBig(false)} />}</div>
 }
 
 const EMOJI = [...'😂😭🥲😅😌🙂😊🥰😍😎🤔🙃😴😮😬🤯🙄😤👋👍👎🙏👏💪🤝👀❤️🖤🔥✨🎉💯🎵⚽🍚☕🌙☀️🌧️🫠'.matchAll(/\p{Extended_Pictographic}\uFE0F?/gu)].map(x => x[0])
@@ -77,7 +80,7 @@ export function ChatPage({ id }: { id: string }) {
   }
   return <><Header title={<button className="who" onClick={() => go('person-' + id)}><Avatar id={id} /><span><b>{p.name}</b><small className="mu">{c.paused ? 'You’ll reply later' : p.mood}</small></span></button>} backTo="chats"><button className="ib" aria-label="Chat options" onClick={() => setMenu(true)}><Icon n="more" /></button></Header>
     <div className="scroll log"><div className="quiz"><b>{questionFor(id).q}</b><dl><div><dt>You</dt><dd>{c.answer}</dd></div><div><dt>{p.name}</dt><dd>{c.theirs}</dd></div></dl></div>
-      {c.messages.map(m => m.note ? <p className="mu sm mid" key={m.id}>{m.text}</p> : m.kind === 'voice' ? <Voice m={m} key={m.id} /> : m.kind ? <Picture m={m} key={m.id} /> : <div className={'m' + (m.me ? ' me' : '')} key={m.id}>{m.text}</div>)}<div ref={end} /></div>
+      {c.messages.map(m => m.note ? <p className="mu sm mid" key={m.id}>{m.text}</p> : m.kind === 'voice' ? <Voice m={m} key={m.id} /> : m.kind ? <Picture m={m} key={m.id} /> : m.postId ? <div className="m me shared" key={m.id}><SharedPost id={m.postId} /></div> : <div className={'m' + (m.me ? ' me' : '')} key={m.id}>{m.text}</div>)}<div ref={end} /></div>
     {err && <p className="err strip" role="alert">{err}<button className="ib" aria-label="Dismiss" onClick={() => setErr('')}><Icon n="close" /></button></p>}
     {warn && <div className="strip" role="alert"><p>That looks like a phone number. You two only just met, so share it only if you’re comfortable.</p><button className="btn small" onClick={deliver}>Send anyway</button><button className="btn small ghost" onClick={() => setWarn(false)}>Edit</button></div>}
     {emoji && <div className="emoji">{EMOJI.map(e => <button key={e} type="button" aria-label={e} onClick={() => setText(t => t + e)}>{e}</button>)}</div>}

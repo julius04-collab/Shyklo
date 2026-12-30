@@ -9,7 +9,7 @@ const PATHS = {
   like: <path d="M12 20C3 14 3 5 8 5c2.5 0 4 2.5 4 2.5S13.5 5 16 5c5 0 5 9-4 15z" />, reply: <path d="M20 12a8 8 0 1 0-3.5 6.5L20 20z" />, back: <path d="M15 5l-7 7 7 7" />,
   mic: <><rect x="9" y="3" width="6" height="11" rx="3" /><path d="M5 11c0 9 14 9 14 0M12 18v3" /></>, photo: <><rect x="3" y="4" width="18" height="16" rx="3" /><path d="m4 17 5-5 4 4 3-3 4 4" /></>,
   send: <path d="M12 20V5M6 11l6-6 6 6" />, play: <path d="M7 5l12 7-12 7z" fill="currentColor" />, stop: <path d="M7 6h3v12H7zM14 6h3v12h-3z" fill="currentColor" />, more: <path d="M5 12h.01M12 12h.01M19 12h.01" strokeWidth="3" />,
-  smile: <><circle cx="12" cy="12" r="9" /><path d="M8 14c2 3 6 3 8 0M9 9.5h.01M15 9.5h.01" /></>, close: <path d="M6 6l12 12M18 6L6 18" />, bin: <path d="M5 7h14M10 7V4h4v3M7 7l1 13h8l1-13" />,
+  smile: <><circle cx="12" cy="12" r="9" /><path d="M8 14c2 3 6 3 8 0M9 9.5h.01M15 9.5h.01" /></>, close: <path d="M6 6l12 12M18 6L6 18" />, share: <path d="M12 15V4M8 7l4-4 4 4M5 12v8h14v-8" />, repost: <path d="M7 4L4 7l3 3M4 7h12a4 4 0 0 1 4 4M17 20l3-3-3-3M20 17H8a4 4 0 0 1-4-4" />, link: <path d="M10 14a4 4 0 0 0 6 0l3-3a4 4 0 0 0-6-6l-1 1M14 10a4 4 0 0 0-6 0l-3 3a4 4 0 0 0 6 6l1-1" />, save: <path d="M6 4h12v16l-6-4-6 4z" />, bell: <path d="M6 17V11a6 6 0 0 1 12 0v6l2 1H4zM10 21h4" />, search: <><circle cx="11" cy="11" r="7" /><path d="M16 16l5 5" /></>, filter: <path d="M4 7h16M7 12h10M10 17h4" />, next: <path d="M9 5l7 7-7 7" />, bin: <path d="M5 7h14M10 7V4h4v3M7 7l1 13h8l1-13" />,
 }
 export type IconName = keyof typeof PATHS
 export const Icon = ({ n }: { n: IconName }) => <svg className="i" viewBox="0 0 24 24" aria-hidden="true">{PATHS[n]}</svg>
@@ -49,6 +49,15 @@ export function Sheet({ title, onClose, children }: { title: string; onClose: ()
     <div><header><h2>{title}</h2><button className="ib" aria-label="Close" onClick={onClose}><Icon n="close" /></button></header>{children}</div>
   </dialog>
 }
+/** Short confirmation at the bottom of the screen. */
+let say: (t: string) => void = () => {}
+export const toast = (t: string) => say(t)
+export function Toaster() {
+  const [t, setT] = useState('')
+  useEffect(() => { let timer = 0; say = x => { setT(x); clearTimeout(timer); timer = window.setTimeout(() => setT(''), 2600) }; return () => clearTimeout(timer) }, [])
+  return <div className="toast" role="status">{t && <span>{t}</span>}</div>
+}
+export const LinkRow = ({ to, children, note }: { to: string; children: ReactNode; note?: ReactNode }) => <button type="button" className="opt plain" onClick={() => go(to)}><span>{children}</span><span className="mu end">{note}<Icon n="next" /></span></button>
 export function Header({ title, backTo, children }: { title: ReactNode; backTo?: string; children?: ReactNode }) {
   return <header className={'hd' + (backTo ? ' sub' : '')}>{backTo && <button className="ib" aria-label="Back" onClick={() => back(backTo)}><Icon n="back" /></button>}{typeof title === 'string' ? <h1>{title}</h1> : title}{children}</header>
 }
