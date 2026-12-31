@@ -28,6 +28,13 @@ export function useRoute() {
   return r
 }
 
+/** True when there's room for two columns side by side. */
+export function useWide() {
+  const q = useRef(matchMedia('(min-width: 960px)')), [on, setOn] = useState(q.current.matches)
+  useEffect(() => { const m = q.current, f = () => setOn(m.matches); f(); m.addEventListener('change', f); return () => m.removeEventListener('change', f) }, [])
+  return on
+}
+
 export function Avatar({ id, big }: { id: string; big?: boolean }) {
   const { me } = useStore(), mine = useMedia(id === 'me' ? me.photoId : undefined), p = personById(id), c = 'av' + (big ? ' big' : '')
   if (p) return <img className={c} src={p.photo} alt="" />

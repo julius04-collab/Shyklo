@@ -9,13 +9,18 @@ import { Avatar, Header, Icon, Pick, go, swap } from './ui'
 const clock = (s = 0) => `${Math.floor(s / 60)}:${String(Math.floor(s % 60)).padStart(2, '0')}`
 const summary = (m?: Message) => !m ? 'Say hello' : (m.me ? 'You: ' : '') + (m.kind === 'voice' ? 'Voice note' : m.kind === 'photo' ? 'Photo' : m.kind === 'video' ? 'Video' : m.postId ? 'Shared a post' : m.text)
 
-export function Chats() {
+/** Wide screens: the list and the open chat side by side. */
+export function ChatDesk({ id }: { id?: string }) {
+  return <div className="desk"><section aria-label="Your chats"><Chats open={id} /></section><section>{id ? <ChatPage key={id} id={id} /> : <div className="empty"><h2>Pick a chat</h2><p>Your conversation opens here.</p></div>}</section></div>
+}
+
+export function Chats({ open }: { open?: string }) {
   const s = useStore(), rows = Object.entries(s.chats).map(([id, c]) => ({ id, c, last: c.messages.at(-1) })).sort((a, b) => (b.last?.at ?? Infinity) - (a.last?.at ?? Infinity))
   const waiting = Object.keys(s.waves).filter(id => s.waves[id] === 'back' && !s.chats[id]), incoming = Object.keys(s.waves).filter(id => s.waves[id] === 'in')
   return <><Header title="Chats" /><div className="scroll">
     {incoming.map(id => <button className="row" key={id} onClick={() => go('person-' + id)}><Avatar id={id} /><span><b>{personById(id)?.name}</b><span>Waved at you</span></span><i className="dot" /></button>)}
     {waiting.map(id => <button className="row" key={id} onClick={() => go('ask-' + id)}><Avatar id={id} /><span><b>{personById(id)?.name}</b><span>Waved back. Answer one question to start.</span></span><i className="dot" /></button>)}
-    {rows.map(({ id, c, last }) => <button className="row" key={id} onClick={() => go('chat-' + id)}><Avatar id={id} /><span><b>{personById(id)?.name}</b> {last && <small className="mu">{ago(last.at)}</small>}<span className={c.unread ? '' : 'mu'}>{summary(last)}</span></span>{c.unread && <i className="dot" />}</button>)}
+    {rows.map(({ id, c, last }) => <button className="row" key={id} aria-current={open === id || undefined} onClick={() => open ? swap('chat-' + id) : go('chat-' + id)}><Avatar id={id} /><span><b>{personById(id)?.name}</b> {last && <small className="mu">{ago(last.at)}</small>}<span className={c.unread ? '' : 'mu'}>{summary(last)}</span></span>{c.unread && <i className="dot" />}</button>)}
     {!rows.length && !waiting.length && !incoming.length && <div className="empty"><h2>No chats yet</h2><p>When you wave and someone waves back, your chat shows up here.</p><button className="btn" onClick={() => go('nearby')}>See who’s nearby</button></div>}</div></>
 }
 

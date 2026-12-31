@@ -20,5 +20,5 @@ export function useInstall() {
 export function InstallBanner() {
   const { can, start, guide } = useInstall(), s = useStore()
   if (!can || s.hideInstall) return null
-  return <><div className="strip"><p><b>Keep Shyklo on your phone</b><br />Install it like any other app.</p><button className="btn small" onClick={start}>Install</button><button className="ib" aria-label="Not now" onClick={hideInstall}><Icon n="close" /></button></div>{guide}</>
+  return <><div className="strip"><p><b>Install Shyklo</b><br />Open it like any other app, without the browser.</p><button className="btn small" onClick={start}>Install</button><button className="ib" aria-label="Not now" onClick={hideInstall}><Icon n="close" /></button></div>{guide}</>
 }

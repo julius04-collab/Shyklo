@@ -5,11 +5,14 @@ import { ageFrom, logIn, signUp } from './store'
 import { Chips, Choice, Header, Logo, Pick, go, swap } from './ui'
 
 export function Welcome() {
-  return <main className="welcome"><img src="./people/p1.jpg" alt="" /><div><Logo />
+  return <main className="welcome"><div className="faces" aria-hidden="true">{[1, 2, 3, 4, 5, 6].map(i => <img key={i} src={`./people/p${i}.jpg`} alt="" />)}</div><div className="intro"><Logo />
     <h1>Know the people around you.</h1><p>Find someone nearby, wave, and talk only if you both want to.</p>
     <button className="btn red" onClick={() => go('join')}>Create account</button><button className="btn ghost" onClick={() => go('login')}>Log in</button>
     <small>For people 18 and older.</small></div></main>
 }
+
+/** Picture beside the forms on wide screens. */
+export const AuthArt = () => <aside className="art"><img src="./people/p4.jpg" alt="" /><Logo /><p>Find someone nearby, wave, and talk only if you both want to.</p></aside>
 
 // Someone who opened a shared post link sees that post after logging in.
 let wanted = ''
@@ -37,7 +40,7 @@ export function Forgot() {
 export function Allow() {
   const [busy, setBusy] = useState(false)
   const ask = () => { if (!navigator.geolocation) return swap('nearby'); setBusy(true); navigator.geolocation.getCurrentPosition(() => swap('nearby'), () => swap('nearby'), { timeout: 10_000 }) }
-  return <div className="scroll pad form allow"><div className="rings" aria-hidden="true"><i /><i /><i /><b /></div><h1 className="big">Find people near you</h1><p className="mu">Shyklo needs your location to show who’s around. Others only ever see a rough distance, and only while you choose to be visible.</p><button className="btn" disabled={busy} onClick={ask}>{busy ? 'Waiting for your phone' : 'Allow location'}</button><button className="btn ghost" onClick={() => swap('home')}>Not now</button></div>
+  return <div className="scroll pad form allow"><div className="rings" aria-hidden="true"><i /><i /><i /><b /></div><h1 className="big">Find people near you</h1><p className="mu">Shyklo needs your location to show who’s around. Others only ever see a rough distance, and only while you choose to be visible.</p><button className="btn" disabled={busy} onClick={ask}>{busy ? 'Waiting for permission' : 'Allow location'}</button><button className="btn ghost" onClick={() => swap('home')}>Not now</button></div>
 }
 
 export function Join() {
