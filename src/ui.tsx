@@ -1,7 +1,10 @@
 import { type ReactNode, useEffect, useRef, useState } from 'react'
-import { personById } from './data'
+import type { Person } from './data'
 import { useMedia } from './media'
-import { useStore } from './store'
+import { personById, useStore } from './store'
+import { onToast } from './toast'
+
+export { toast } from './toast'
 
 const PATHS = {
   home: <path d="M4 11l8-7 8 7v9h-5v-6H9v6H4z" />, near: <><circle cx="12" cy="12" r="2.5" /><path d="M7 17a7 7 0 0 1 0-10M17 7a7 7 0 0 1 0 10M4 20a11.3 11.3 0 0 1 0-16M20 4a11.3 11.3 0 0 1 0 16" /></>,
@@ -36,11 +39,25 @@ export function useWide() {
 }
 
 export function Avatar({ id, big }: { id: string; big?: boolean }) {
-  const { me } = useStore(), mine = useMedia(id === 'me' ? me.photoId : undefined), p = personById(id), c = 'av' + (big ? ' big' : '')
-  if (p) return <img className={c} src={p.photo} alt="" />
-  return mine ? <img className={c} src={mine} alt="" /> : <span className={c + ' letter'} aria-hidden="true">{me.name[0]?.toUpperCase()}</span>
+  const { me } = useStore(), p = id === 'me' ? me : personById(id), src = useMedia(p?.photo) ?? p?.blur, c = 'av' + (big ? ' big' : '')
+  return src ? <img className={c} src={src} alt="" /> : <span className={c + ' letter'} aria-hidden="true">{p?.name[0]?.toUpperCase() ?? '?'}</span>
+}
+/** Someone's large picture: blurred until they've talked, or their initial if they haven't added one. */
+export function Face({ p, alt = '' }: { p: Person; alt?: string }) {
+  const src = useMedia(p.photo) ?? p.blur
+  return src ? <img src={src} alt={alt} /> : <span className="noface" aria-hidden="true">{p.name[0]?.toUpperCase()}</span>
 }
 export const nameOf = (id: string) => id === 'me' ? 'You' : personById(id)?.name ?? 'Someone'
+/** Runs something slow from a button: shows it is busy and keeps the error to display. */
+export function useBusy() {
+  const [busy, setBusy] = useState(false), [err, setErr] = useState(''), on = useRef(false)
+  const run = async (f: () => Promise<unknown>) => {
+    if (on.current) return
+    on.current = true; setBusy(true); setErr('')
+    try { await f() } catch (e) { setErr((e as Error).message) } finally { on.current = false; setBusy(false) }
+  }
+  return { busy, err, setErr, run }
+}
 
 export const Choice = <T extends string>({ label, options, value, onPick }: { label: string; options: T[]; value: string; onPick: (v: T) => void }) =>
   <div role="radiogroup" aria-label={label}>{options.map(o => <button type="button" key={o} className="opt" role="radio" aria-checked={value === o} onClick={() => onPick(o)}>{o}</button>)}</div>
@@ -56,12 +73,9 @@ export function Sheet({ title, onClose, children }: { title: string; onClose: ()
     <div><header><h2>{title}</h2><button className="ib" aria-label="Close" onClick={onClose}><Icon n="close" /></button></header>{children}</div>
   </dialog>
 }
-/** Short confirmation at the bottom of the screen. */
-let say: (t: string) => void = () => {}
-export const toast = (t: string) => say(t)
 export function Toaster() {
   const [t, setT] = useState('')
-  useEffect(() => { let timer = 0; say = x => { setT(x); clearTimeout(timer); timer = window.setTimeout(() => setT(''), 2600) }; return () => clearTimeout(timer) }, [])
+  useEffect(() => { let timer = 0; onToast(x => { setT(x); clearTimeout(timer); timer = window.setTimeout(() => setT(''), 2000 + x.length * 45) }); return () => clearTimeout(timer) }, [])
   return <div className="toast" role="status">{t && <span>{t}</span>}</div>
 }
 export const LinkRow = ({ to, children, note }: { to: string; children: ReactNode; note?: ReactNode }) => <button type="button" className="opt plain" onClick={() => go(to)}><span>{children}</span><span className="mu end">{note}<Icon n="next" /></span></button>

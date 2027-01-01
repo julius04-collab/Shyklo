@@ -12,17 +12,26 @@ npm run dev      # local development
 npm run build    # production build in dist/
 ```
 
-## Status: preview
+## Server
 
-There is no server yet. Log in accepts anything, the people are samples, and everything is stored on the device.
-Next is Supabase for accounts, nearby people, chat and photo storage.
+Shyklo runs on Supabase. To set up a project:
 
-- `src/store.ts` holds all state and actions. This is the file to connect to Supabase.
-- `src/data.ts` holds sample people and posts.
-- `src/media.ts` stores photos, videos and voice notes, and enforces the limits.
+1. Paste all of `supabase/setup.sql` into the SQL Editor and run it. It is safe to run again.
+2. In Authentication > URL Configuration, set the Site URL to the address of the app.
+3. In Authentication > Sign In / Providers > Email, choose whether people must confirm their email.
 
-Never commit secret keys. Only the Supabase project URL and publishable key belong in the app.
+No table can be read or changed directly from the app. Everything goes through the functions in `setup.sql`, which check who is asking.
+
+- `src/server.ts` holds the project address and publishable key, which are meant to be public. Never commit a secret or service_role key.
+- `src/store.ts` holds all state and actions.
+- `src/media.ts` handles photos, videos and voice notes.
+
+To run against another project, set `VITE_SUPABASE_URL` and `VITE_SUPABASE_KEY`.
+
+## Looking after it
+
+In the Table Editor, `reports` lists what people have reported. To remove someone, tick `banned` on their row in `profiles`.
 
 ## Credits
 
-`public/people/coffee.jpg` is from the scikit-image sample data (photo by Rachel Michetti, CC0). The blurred portraits are generated and show no real person.
+The blurred portraits are generated and show no real person.

@@ -1,7 +1,8 @@
 // The frame around every screen: bottom tabs on phones, a sidebar on tablets, and a third column on desktops.
 import { type ReactNode, useEffect } from 'react'
-import { ago, nearby, setVisible, useStore, visiblePosts } from './store'
-import { Avatar, Icon, type IconName, Logo, Mark, Toaster, go, nameOf } from './ui'
+import { distance, facts, named } from './data'
+import { ago, becomeVisible, loadNearby, nearby, postsIn, useStore } from './store'
+import { Avatar, Icon, type IconName, Logo, Mark, Toaster, go, nameOf, useBusy } from './ui'
 
 /** `wide` links appear only in the sidebar: phones reach them from the Home header. */
 const LINKS: { to: string; icon: IconName; label: string; wide?: boolean }[] = [
@@ -34,10 +35,11 @@ export function Shell({ route, id, children }: { route: string; id: string; chil
 }
 
 function Side() {
-  const s = useStore(), on = s.visibleUntil > Date.now(), people = nearby(s).slice(0, 4), talk = visiblePosts(s).filter(p => p.replies.length && p.text).sort((a, b) => b.replies.length - a.replies.length).slice(0, 3)
+  const s = useStore(), on = s.visibleUntil > Date.now(), people = nearby(s).slice(0, 4), talk = postsIn(s, 'all').filter(p => p.count && p.text).sort((a, b) => b.count - a.count).slice(0, 3), { busy, err, run } = useBusy()
+  useEffect(() => { if (on && getComputedStyle(document.querySelector('.side')!).display !== 'none') loadNearby().catch(() => { /* Nearby tries again */ }) }, [on])
   return <aside className="side" aria-label="Around you">
-    <section><h2>Nearby</h2>{on ? <>{people.map(p => <button key={p.id} className="row" onClick={() => go('person-' + p.id)}><Avatar id={p.id} /><span><b>{p.name}, {p.age}</b><span className="mu">{p.distance} · {p.mood}</span></span></button>)}<button className="more" onClick={() => go('nearby')}>See everyone</button></>
-      : <div className="say"><p>You’re hidden. Turn on visibility to see who’s around.</p><button className="btn small" onClick={() => { setVisible(true); go('nearby') }}>Become visible</button></div>}</section>
+    <section><h2>Nearby</h2>{on ? <>{!people.length && <div className="say"><p>No one is visible nearby right now.</p></div>}{people.map(p => <button key={p.id} className="row" onClick={() => go('person-' + p.id)}><Avatar id={p.id} /><span><b>{named(p)}</b><span className="mu">{facts(distance(p), p.mood)}</span></span></button>)}<button className="more" onClick={() => go('nearby')}>See everyone</button></>
+      : <div className="say"><p>You’re hidden. Turn on visibility to see who’s around.</p>{err && <p className="err" role="alert">{err}</p>}<button className="btn small" disabled={busy} onClick={() => run(becomeVisible)}>{busy ? 'Finding your area' : 'Become visible'}</button></div>}</section>
     {talk.length > 0 && <section><h2>People are replying to</h2>{talk.map(p => <button key={p.id} className="topic" onClick={() => go('post-' + p.id)}><small className="mu">{nameOf(p.by)} · {ago(p.at)}</small><span>{p.text}</span></button>)}</section>}
     <footer><a href="#safety">Staying safe</a><a href="#rules">Community rules</a><a href="#privacy">Privacy</a></footer></aside>
 }
